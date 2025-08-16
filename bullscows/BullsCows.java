@@ -1,10 +1,18 @@
+package bullscows;
+
+import java.util.HashSet;
+import java.util.Random;
 import java.util.Scanner;
 
 class BullsCows {
     private final int[] secret;
 
-    public BullsCows(int[] secret) {
-        this.secret = secret;
+    public BullsCows(int length) {
+        String secretStr = generateSecretCode(length);
+        this.secret = new int[length];
+        for (int i = 0; i < length; i++) {
+            secret[i] = Character.getNumericValue(secretStr.charAt(i));
+        }
     }
 
     public void play() {
@@ -13,10 +21,8 @@ class BullsCows {
 
         while (true) {
             System.out.print("Enter your guess: ");
-            int guess = sc.nextInt();
+            String guessStr = sc.next();
 
-            // Convert guess to int[]
-            String guessStr = String.valueOf(guess);
             if (guessStr.length() != n) {
                 System.out.println("Please enter a " + n + "-digit number.");
                 continue;
@@ -54,11 +60,41 @@ class BullsCows {
                 System.out.println("Grade: " + bulls + " bull(s) and " + cows + " cow(s).");
             }
 
-            // Check win condition
+            // Win condition
             if (bulls == n) {
                 System.out.println("Congratulations! You guessed the secret code.");
                 break;
             }
         }
+    }
+
+    // --- Secret code generator using Random ---
+    private static String generateSecretCode(int length) {
+        if (length > 10) {
+            throw new IllegalArgumentException("Can't generate more than 10 unique digits.");
+        }
+
+        Random random = new Random();
+        HashSet<Integer> used = new HashSet<>();
+        StringBuilder code = new StringBuilder();
+
+        // first digit: cannot be 0
+        int firstDigit;
+        do {
+            firstDigit = random.nextInt(10); // 0–9
+        } while (firstDigit == 0);
+        code.append(firstDigit);
+        used.add(firstDigit);
+
+        // remaining digits
+        while (code.length() < length) {
+            int digit = random.nextInt(10);
+            if (!used.contains(digit)) {
+                code.append(digit);
+                used.add(digit);
+            }
+        }
+
+        return code.toString();
     }
 }
