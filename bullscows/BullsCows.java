@@ -1,100 +1,88 @@
 package bullscows;
 
-import java.util.HashSet;
-import java.util.Random;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 import java.util.Scanner;
 
 class BullsCows {
-    private final int[] secret;
+    private final String secret;
+    private final int length;
+    private final int symbols;
 
-    public BullsCows(int length) {
-        String secretStr = generateSecretCode(length);
-        this.secret = new int[length];
-        for (int i = 0; i < length; i++) {
-            secret[i] = Character.getNumericValue(secretStr.charAt(i));
+    public BullsCows(int length, int symbols) {
+        this.length = length;
+        this.symbols = symbols;
+        this.secret = generateSecretCode(length, symbols);
+
+        // Prepare the symbol range message
+        StringBuilder mask = new StringBuilder("*".repeat(length));
+        String range;
+        if (symbols <= 10) {
+            range = "(0-" + (char) ('0' + symbols - 1) + ")";
+        } else {
+            range = "(0-9, a-" + (char) ('a' + symbols - 11) + ")";
         }
+
+        System.out.println("The secret is prepared: " + mask + " " + range + ".");
+        System.out.println("Okay, let's start a game!");
     }
 
     public void play() {
         Scanner sc = new Scanner(System.in);
-        int n = secret.length;
+        int turn = 1;
 
         while (true) {
-            System.out.print("Enter your guess: ");
-            String guessStr = sc.next();
+            System.out.println("Turn " + turn + ":");
+            String guess = sc.next();
 
-            if (guessStr.length() != n) {
-                System.out.println("Please enter a " + n + "-digit number.");
+            if (guess.length() != length) {
+                System.out.println("Error: please enter a " + length + "-symbol guess.");
                 continue;
             }
 
-            int[] digits = new int[n];
-            for (int i = 0; i < n; i++) {
-                digits[i] = Character.getNumericValue(guessStr.charAt(i));
-            }
-
-            int bulls = 0;
-            int cows = 0;
-
-            // Count bulls and cows
-            for (int i = 0; i < n; i++) {
-                if (digits[i] == secret[i]) {
+            int bulls = 0, cows = 0;
+            for (int i = 0; i < length; i++) {
+                if (guess.charAt(i) == secret.charAt(i)) {
                     bulls++;
-                } else {
-                    for (int j = 0; j < n; j++) {
-                        if (digits[i] == secret[j]) {
-                            cows++;
-                        }
-                    }
+                } else if (secret.indexOf(guess.charAt(i)) != -1) {
+                    cows++;
                 }
             }
 
             // Print grade
             if (bulls == 0 && cows == 0) {
-                System.out.println("Grade: None.");
-            } else if (cows == 0) {
-                System.out.println("Grade: " + bulls + " bull(s).");
-            } else if (bulls == 0) {
-                System.out.println("Grade: " + cows + " cow(s).");
+                System.out.println("Grade: None");
+            } else if (bulls > 0 && cows == 0) {
+                System.out.println("Grade: " + bulls + " bull(s)");
+            } else if (bulls == 0 && cows > 0) {
+                System.out.println("Grade: " + cows + " cow(s)");
             } else {
-                System.out.println("Grade: " + bulls + " bull(s) and " + cows + " cow(s).");
+                System.out.println("Grade: " + bulls + " bull(s) and " + cows + " cow(s)");
             }
 
-            // Win condition
-            if (bulls == n) {
+            if (bulls == length) {
                 System.out.println("Congratulations! You guessed the secret code.");
                 break;
             }
+
+            turn++;
         }
     }
 
-    // --- Secret code generator using Random ---
-    private static String generateSecretCode(int length) {
-        if (length > 10) {
-            throw new IllegalArgumentException("Can't generate more than 10 unique digits.");
-        }
+    // Secret code generator (0-9, a-z)
+    private static String generateSecretCode(int length, int symbols) {
+        String allSymbols = "0123456789abcdefghijklmnopqrstuvwxyz";
+        String pool = allSymbols.substring(0, symbols);
 
-        Random random = new Random();
-        HashSet<Integer> used = new HashSet<>();
+        List<Character> chars = new ArrayList<>();
+        for (char c : pool.toCharArray()) chars.add(c);
+        Collections.shuffle(chars);
+
         StringBuilder code = new StringBuilder();
-
-        // first digit: cannot be 0
-        int firstDigit;
-        do {
-            firstDigit = random.nextInt(10); // 0–9
-        } while (firstDigit == 0);
-        code.append(firstDigit);
-        used.add(firstDigit);
-
-        // remaining digits
-        while (code.length() < length) {
-            int digit = random.nextInt(10);
-            if (!used.contains(digit)) {
-                code.append(digit);
-                used.add(digit);
-            }
+        for (int i = 0; i < length; i++) {
+            code.append(chars.get(i));
         }
-
         return code.toString();
     }
 }
